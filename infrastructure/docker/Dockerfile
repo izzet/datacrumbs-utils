@@ -3,8 +3,11 @@ FROM hdevarajan92/datacrumbs:latest
 RUN mkdir -p /opt/datacrumbs
 COPY . /opt/datacrumbs/
 
-RUN (dnf -y install openssl-devel || yum -y install openssl-devel) && \
-    (dnf clean all || yum clean all)
+# Dependencies required by datacrumbs that may be missing from the published base image
+RUN dnf -y install dnf-plugins-core && \
+    dnf config-manager --set-enabled powertools && \
+    dnf -y install openssl-devel sqlite-devel zlib-devel munge munge-devel && \
+    dnf clean all
 
 RUN . /opt/rh/gcc-toolset-11/enable && \
     mkdir -p datacrumbs-build && \

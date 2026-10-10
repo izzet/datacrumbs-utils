@@ -23,8 +23,8 @@ jobs:
       - name: Checkout datacrumbs
         uses: actions/checkout@v4
         with:
-          repository: llnl/datacrumbs
-          ref: main
+          repository: llnl-asr/datacrumbs
+          ref: develop
           fetch-depth: 1
           path: datacrumbs
 
@@ -39,7 +39,7 @@ jobs:
           mkdir -p "${GITHUB_WORKSPACE}/docker-context/infrastructure/docker"
           cp "${GITHUB_WORKSPACE}/datacrumbs-utils/infrastructure/docker/test_run.sh" \
              "${GITHUB_WORKSPACE}/docker-context/infrastructure/docker/test_run.sh"
-          bash "${GITHUB_WORKSPACE}/datacrumbs-utils/scripts/docker-build.sh" \
+          bash "${GITHUB_WORKSPACE}/datacrumbs-utils/infrastructure/docker/docker-build.sh" \
                   --repo-root "${GITHUB_WORKSPACE}/docker-context" \
                   --version ${{ env.DOCKER_TAG }}
 

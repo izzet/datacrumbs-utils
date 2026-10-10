@@ -8,8 +8,9 @@ RUN cd /etc/yum.repos.d/ && \
 # Update system
 RUN yum update -y
 
-# Install EPEL repository first (needed for patchelf)
-RUN yum install -y epel-release
+# Install EPEL repository first (needed for patchelf) and enable PowerTools (needed for munge-devel)
+RUN yum install -y epel-release dnf-plugins-core && \
+    dnf config-manager --set-enabled powertools
 
 # Install base development tools and dependencies
 RUN yum install -y \
@@ -34,7 +35,11 @@ RUN yum install -y \
     clang-devel \
     gcc-toolset-11 \
     jq \
-    time
+    time \
+    sqlite-devel \
+    zlib-devel \
+    munge \
+    munge-devel
 
 # Install Development Tools group
 RUN dnf group install -y "Development Tools"

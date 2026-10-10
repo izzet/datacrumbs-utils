@@ -11,7 +11,7 @@ DOCKER_HUB_USERNAME="${DOCKER_HUB_USERNAME:-your-dockerhub-username}"
 VERSION="${VERSION:-latest}"
 REPO_ROOT="${REPO_ROOT:-$(pwd)}"
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-DOCKERFILE_PATH="${SCRIPT_DIR}/../infrastructure/docker/Dockerfile"
+DOCKERFILE_PATH="${SCRIPT_DIR}/Dockerfile"
 
 # Colors for output
 RED='\033[0;31m'
