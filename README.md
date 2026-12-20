@@ -84,6 +84,10 @@ capture_probes:
   `/usr/local/cuda/lib64` and `/usr/local/cuda/targets/*/lib`. If the library is not on this
   host, the targets of that function are dropped with a warning (and the probe, if it has no
   function left); the configuration does not fail.
+- The signed `binary` is always the real file: a resolved soname such as `libcudart.so.12` is
+  usually a symlink, and an explicit path that ends in a symlink is replaced too, because the
+  probe manager refuses to open a symlink. Uprobes attach by inode, so the real file still
+  catches processes that load the library through any of its links.
 - `ret: true` attaches the program as a return probe.
 - The configurator checks the plugin and its programs against the installed plugin manifest
   before it asks for a signature.

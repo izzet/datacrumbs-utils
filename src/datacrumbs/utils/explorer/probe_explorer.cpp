@@ -200,8 +200,23 @@ std::string find_shared_library(const std::string& soname, std::string* searched
 }
 
 /**
+ * @brief Resolve @p path to the real file it names, following every symlink.
+ *
+ * The probe manager opens a target binary with O_NOFOLLOW, so a signed path must not end
+ * in a symlink (sonames such as libcudart.so.12 usually do). Uprobes attach by inode, so
+ * the real file still catches processes that load the library through any of its links.
+ * @return The canonical path, or empty when it cannot be resolved.
+ */
+std::string real_file_path(const std::string& path) {
+  std::error_code ec;
+  const auto canonical = std::filesystem::canonical(path, ec);
+  return ec ? std::string() : canonical.string();
+}
+
+/**
  * @brief Replace `auto:<soname>` binaries of custom probe targets with absolute paths.
  *
+ * Each binary is written as the real file, not a symlink to it (see real_file_path).
  * A library missing on this host does not fail the configuration: other nodes may
  * have it, and the runtime records targets it cannot attach. The targets of a
  * function whose library is not found are dropped with a warning instead.
@@ -225,9 +240,36 @@ std::vector<datacrumbs::CustomProbeTarget> resolve_custom_targets(
         }
         continue;
       }
-      DC_LOG_INFO("[ProbeExplorer] Custom probe '%s': auto:%s resolved to %s", probe_name.c_str(),
-                  soname.c_str(), path.c_str());
-      target.binary = path;
+      const std::string real_path = real_file_path(path);
+      if (real_path.empty()) {
+        if (dropped_functions.insert(target.function).second) {
+          DC_LOG_WARN(
+              "[ProbeExplorer] Custom probe '%s': library %s found at %s, which does not resolve "
+              "to a file; dropping the targets of function '%s'",
+              probe_name.c_str(), soname.c_str(), path.c_str(), target.function.c_str());
+        }
+        continue;
+      }
+      if (real_path == path) {
+        DC_LOG_INFO("[ProbeExplorer] Custom probe '%s': auto:%s resolved to %s", probe_name.c_str(),
+                    soname.c_str(), path.c_str());
+      } else {
+        DC_LOG_INFO("[ProbeExplorer] Custom probe '%s': auto:%s resolved to %s -> %s",
+                    probe_name.c_str(), soname.c_str(), path.c_str(), real_path.c_str());
+      }
+      target.binary = real_path;
+    } else if (!target.binary.empty() && target.binary.front() == '/') {
+      // An explicit binary is kept as written unless it ends in a symlink, which the
+      // probe manager would refuse.
+      std::error_code ec;
+      if (std::filesystem::is_symlink(target.binary, ec)) {
+        const std::string real_path = real_file_path(target.binary);
+        if (!real_path.empty()) {
+          DC_LOG_INFO("[ProbeExplorer] Custom probe '%s': binary %s is a symlink; using %s",
+                      probe_name.c_str(), target.binary.c_str(), real_path.c_str());
+          target.binary = real_path;
+        }
+      }
     }
     resolved.push_back(std::move(target));
   }
